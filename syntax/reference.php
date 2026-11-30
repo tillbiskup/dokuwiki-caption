@@ -5,6 +5,7 @@
  * @license GPL 2 http://www.gnu.org/licenses/gpl-2.0.html
  * @author  Till Biskup <till@till-biskup.de>
  */
+require_once __DIR__ . '/caption.php';
 
 class syntax_plugin_caption_reference extends DokuWiki_Syntax_Plugin {
 
@@ -55,7 +56,10 @@ class syntax_plugin_caption_reference extends DokuWiki_Syntax_Plugin {
             switch ($state) {
                 case DOKU_LEXER_SPECIAL :
                     global $caption_labels;
-                    $renderer->doc .= '<a href="#'.$match.'">';
+                    $anchor = $renderer instanceof renderer_plugin_dw2pdf
+                        ? syntax_plugin_caption_caption::pdfAnchor($match)
+                        : $match;
+                    $renderer->doc .= '<a href="#'.$renderer->_xmlEntities($anchor).'">';
                     if (isset($caption_labels[$match]) && $caption_labels[$match]) {
                         $renderer->doc .= $caption_labels[$match];
                     } else {
