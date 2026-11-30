@@ -32,6 +32,14 @@ class syntax_plugin_caption_caption extends DokuWiki_Syntax_Plugin {
     private $_odt_step_count = 0;
 
     /**
+     * Build a page-scoped DW2PDF anchor ID for a caption label.
+     */
+    public static function pdfAnchor($label) {
+        global $ID;
+        return 'plugin_caption_' . bin2hex($ID) . '_' . bin2hex($label);
+    }
+
+    /**
      * Build a lowercase, collision-free ODT bookmark ID for a caption label.
      */
     public static function odtBookmarkId($label, Doku_Renderer $renderer) {
@@ -294,6 +302,9 @@ class syntax_plugin_caption_caption extends DokuWiki_Syntax_Plugin {
                                 }
                                 $renderer->doc .= '>';
                                 break;
+                        }
+                        if ($label && $renderer instanceof renderer_plugin_dw2pdf) {
+                            $renderer->doc .= '<a name="' . self::pdfAnchor($label) . '"></a>';
                         }
                     }
                     break;
