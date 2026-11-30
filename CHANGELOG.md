@@ -6,6 +6,10 @@ For the full history, have a look at the git commit messages.
 
 Note that the changelog started only in November 2023.
 
+## Unreleased
+
+* Fix caption reference links in ODT exports opened in Microsoft Word.
+
 ## 2024-11-22
 
 * Add Russian language localisation 

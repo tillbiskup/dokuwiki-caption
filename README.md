@@ -12,6 +12,11 @@ will not work!
 Please refer to http://www.dokuwiki.org/plugins for additional info
 on how to install plugins in DokuWiki.
 
+In ODT exports, `{{ref>label}}` links to the corresponding labeled figure,
+table, codeblock, or fileblock, including forward references. Link activation
+depends on the document viewer (for example, Ctrl+click in Word or LibreOffice Writer).
+The ODT plugin's option to disable links also applies to these references.
+
 ----
 Copyright (c) Till Biskup <code@till-biskup.de>
 
