@@ -5,6 +5,7 @@
  * @license GPL 2 http://www.gnu.org/licenses/gpl-2.0.html
  * @author  Till Biskup <till@till-biskup.de>
  */
+require_once __DIR__ . '/caption.php';
 
 class syntax_plugin_caption_reference extends DokuWiki_Syntax_Plugin {
 
@@ -99,14 +100,7 @@ class syntax_plugin_caption_reference extends DokuWiki_Syntax_Plugin {
                     if ($ref !== null) {
                         $refStr = (string) $ref;
                         if (method_exists($renderer, 'insertBookmark') && method_exists($renderer, 'externallink')) {
-                            if (class_exists('syntax_plugin_caption_caption') && method_exists('syntax_plugin_caption_caption', 'odtBookmarkId')) {
-                                $bookmarkId = syntax_plugin_caption_caption::odtBookmarkId($match, $renderer);
-                            } else {
-                                $escaped = method_exists($renderer, '_xmlEntities')
-                                    ? $renderer->_xmlEntities(trim($match))
-                                    : htmlspecialchars(trim($match), ENT_QUOTES, 'UTF-8');
-                                $bookmarkId = 'plugin_caption_' . str_replace(' ', '_', strtolower($escaped));
-                            }
+                            $bookmarkId = syntax_plugin_caption_caption::odtBookmarkId($match, $renderer);
                             $renderer->p_open();
                             $renderer->externallink('#' . $bookmarkId, $refStr);
                         } else {

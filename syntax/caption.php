@@ -32,13 +32,11 @@ class syntax_plugin_caption_caption extends DokuWiki_Syntax_Plugin {
     private $_odt_step_count = 0;
 
     /**
-     * Build a lowercase, collision-free ODT bookmark ID for a caption label.
+     * Build a lowercase, XML-safe ODT bookmark ID for a caption label.
+     * Keep it within Word's 40-character limit.
      */
     public static function odtBookmarkId($label, Doku_Renderer $renderer) {
-        $escaped = method_exists($renderer, '_xmlEntities')
-            ? $renderer->_xmlEntities(trim($label))
-            : htmlspecialchars(trim($label), ENT_QUOTES, 'UTF-8');
-        return 'plugin_caption_' . str_replace(' ', '_', strtolower($escaped));
+        return 'plugin_caption_' . substr(hash('sha256', $label), 0, 25);
     }
 
     /**

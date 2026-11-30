@@ -125,7 +125,7 @@ if ($case === 'all') {
             copy($sampleLogo, $dwRoot . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'media' . DIRECTORY_SEPARATOR . 'wiki' . DIRECTORY_SEPARATOR . 'dokuwiki-128.png');
         }
 
-        foreach (['1', '2', '3', '4'] as $c) {
+        foreach (['1', '2', '3', '4', '5', '6'] as $c) {
             $out = [];
             $code = 0;
             exec(
@@ -199,7 +199,7 @@ $conf['olddir'] = $dwRoot . 'data/attic';
 $conf['indexdir'] = $dwRoot . 'data/index';
 $conf['lang'] = 'en';
 
-function renderPageToOdtXml($pageId, $wikitext, $mode = 'odt_page') {
+function renderPageToOdtXml($pageId, $wikitext, $mode = 'odt_page', $disableLinks = false) {
     global $ID, $REV, $caption_labels, $dwRoot;
     $ID = $pageId;
     $REV = '';
@@ -218,6 +218,9 @@ function renderPageToOdtXml($pageId, $wikitext, $mode = 'odt_page') {
     foreach ($instructions as $instruction) {
         if (method_exists($renderer, $instruction[0])) {
             call_user_func_array([&$renderer, $instruction[0]], $instruction[1] ?: []);
+            if ($disableLinks && $instruction[0] === 'document_start') {
+                $renderer->disable_links();
+            }
         }
     }
 
@@ -254,6 +257,10 @@ function assertContains($haystack, $needle, $msg) {
     if (strpos($haystack, $needle) === false) {
         throw new RuntimeException("ASSERTION FAILED: $msg\nExpected to find: $needle\nIn XML:\n" . $haystack);
     }
+}
+
+function bookmarkId($label) {
+    return 'plugin_caption_' . substr(hash('sha256', $label), 0, 25);
 }
 
 $wikitext1 = <<<'DW'
@@ -340,43 +347,111 @@ DW;
 
 if ($case === '1') {
     $xml1 = renderPageToOdtXml('test:issue30', $wikitext1, 'odt_page');
-    assertContains($xml1, '<text:bookmark text:name="plugin_caption_eniac"/>', 'Issue 30 bookmark present');
+    assertContains($xml1, '<text:bookmark text:name="' . bookmarkId('eniac') . '"/>', 'Issue 30 bookmark present');
     assertContains($xml1, 'Figure 2: ', 'Issue 30 figure 2 caption prefix');
-    assertContains($xml1, 'xlink:href="#plugin_caption_eniac"', 'Issue 30 reference href');
+    assertContains($xml1, 'xlink:href="#' . bookmarkId('eniac') . '"', 'Issue 30 reference href');
     assertContains($xml1, '>2</text:a>', 'Issue 30 reference number 2');
     echo "CASE 1 PASSED\n";
 } elseif ($case === '2') {
     $xml2 = renderPageToOdtXml('test:forward', $wikitext2, 'odt_page');
-    assertContains($xml2, 'xlink:href="#plugin_caption_later"', 'Forward ref href');
+    assertContains($xml2, 'xlink:href="#' . bookmarkId('later') . '"', 'Forward ref href');
     assertContains($xml2, '>2</text:a>', 'Forward ref number 2');
-    assertContains($xml2, 'xlink:href="#plugin_caption_later_tab"', 'Forward table ref href');
+    assertContains($xml2, 'xlink:href="#' . bookmarkId('later_tab') . '"', 'Forward table ref href');
     assertContains($xml2, '>1</text:a>', 'Forward table ref number 1');
-    assertContains($xml2, 'xlink:href="#plugin_caption_stepped"', 'Stepped ref href');
+    assertContains($xml2, 'xlink:href="#' . bookmarkId('stepped') . '"', 'Stepped ref href');
     assertContains($xml2, '>10</text:a>', 'Stepped ref number 10');
     echo "CASE 2 PASSED\n";
 } elseif ($case === '3') {
     $xml3 = renderPageToOdtXml('test:alltypes', $wikitext3, 'odt_page');
-    assertContains($xml3, '<text:bookmark text:name="plugin_caption_myfig"/>', 'Uppercase bookmark lowercased');
-    assertContains($xml3, 'xlink:href="#plugin_caption_myfig"', 'Uppercase ref href');
+    assertContains($xml3, '<text:bookmark text:name="' . bookmarkId('MyFig') . '"/>', 'Uppercase bookmark present');
+    assertContains($xml3, 'xlink:href="#' . bookmarkId('MyFig') . '"', 'Uppercase ref href');
     assertContains($xml3, '>2</text:a>', 'Uppercase ref number 2');
     assertContains($xml3, 'Figure 5: ', 'Setcounter 5 caption');
     assertContains($xml3, '>5</text:a>', 'Setcounter 5 ref');
     assertContains($xml3, 'Figure 0: ', 'Setcounter 0 caption');
-    assertContains($xml3, 'xlink:href="#plugin_caption_f0"', 'Setcounter 0 ref href');
+    assertContains($xml3, 'xlink:href="#' . bookmarkId('f0') . '"', 'Setcounter 0 ref href');
     assertContains($xml3, '>0</text:a>', 'Setcounter 0 ref number 0');
     assertContains($xml3, 'Table 1: ', 'Table caption');
-    assertContains($xml3, 'xlink:href="#plugin_caption_mytab"', 'Table ref href');
+    assertContains($xml3, 'xlink:href="#' . bookmarkId('mytab') . '"', 'Table ref href');
     assertContains($xml3, 'Listing 1: My code', 'Codeblock caption');
-    assertContains($xml3, 'xlink:href="#plugin_caption_mycode"', 'Codeblock ref href');
+    assertContains($xml3, 'xlink:href="#' . bookmarkId('mycode') . '"', 'Codeblock ref href');
     assertContains($xml3, 'Listing 1: My file', 'Fileblock caption');
-    assertContains($xml3, 'xlink:href="#plugin_caption_myfile"', 'Fileblock ref href');
+    assertContains($xml3, 'xlink:href="#' . bookmarkId('myfile') . '"', 'Fileblock ref href');
     assertContains($xml3, '##REF:missing##', 'Unresolved ref fallback');
     echo "CASE 3 PASSED\n";
 } elseif ($case === '4') {
     $xml4 = renderPageToOdtXml('test:pdfmode', $wikitext1, 'odt_pagepdf');
-    assertContains($xml4, '<text:bookmark text:name="plugin_caption_eniac"/>', 'odt_pdf bookmark present');
+    assertContains($xml4, '<text:bookmark text:name="' . bookmarkId('eniac') . '"/>', 'odt_pdf bookmark present');
+    assertContains($xml4, 'xlink:href="#' . bookmarkId('eniac') . '"', 'odt_pdf reference href');
     assertContains($xml4, '>2</text:a>', 'odt_pdf reference number 2');
     echo "CASE 4 PASSED\n";
+} elseif ($case === '5') {
+    $wikitext5 = <<<'DW'
+Forward: {{ref>MyFig}}, {{ref>myfig}}, {{ref>a&b}}, {{ref>long_caption_label_abcdefghijklmnopA}}, {{ref>long_caption_label_abcdefghijklmnopB}}.
+
+<figure MyFig>
+<caption>Uppercase</caption>
+</figure>
+
+<figure myfig>
+<caption>Lowercase</caption>
+</figure>
+
+<figure a&b>
+<caption>Special character</caption>
+</figure>
+
+<figure long_caption_label_abcdefghijklmnopA>
+<caption>Long label A</caption>
+</figure>
+
+<figure long_caption_label_abcdefghijklmnopB>
+<caption>Long label B</caption>
+</figure>
+
+Backward: {{ref>MyFig}}, {{ref>myfig}}, {{ref>a&b}}, {{ref>long_caption_label_abcdefghijklmnopA}}, {{ref>long_caption_label_abcdefghijklmnopB}}.
+DW;
+    $xml5 = renderPageToOdtXml('test:bookmark_ids', $wikitext5, 'odt_page');
+    $dom = new DOMDocument();
+    $dom->loadXML($xml5);
+    $xpath = new DOMXPath($dom);
+    $xpath->registerNamespace('text', 'urn:oasis:names:tc:opendocument:xmlns:text:1.0');
+    $xpath->registerNamespace('xlink', 'http://www.w3.org/1999/xlink');
+    foreach ([
+        'MyFig' => '1', 'myfig' => '2', 'a&b' => '3',
+        'long_caption_label_abcdefghijklmnopA' => '4',
+        'long_caption_label_abcdefghijklmnopB' => '5',
+    ] as $label => $number) {
+        $id = bookmarkId($label);
+        if (strlen($id) > 40) {
+            throw new RuntimeException("Bookmark ID exceeds Word's limit for $label");
+        }
+        $bookmarks = $xpath->query('//text:bookmark[@text:name="' . $id . '"]');
+        $links = $xpath->query('//text:a[@xlink:href="#' . $id . '"]');
+        if ($bookmarks->length !== 1 || $links->length !== 2) {
+            throw new RuntimeException("Expected one bookmark and two links for $label");
+        }
+        foreach ($links as $link) {
+            if ($link->textContent !== $number) {
+                throw new RuntimeException("Incorrect reference number for $label: " . $link->textContent);
+            }
+        }
+    }
+    echo "CASE 5 PASSED\n";
+} elseif ($case === '6') {
+    $wikitext6 = <<<'DW'
+<figure test>
+<caption>Figure</caption>
+</figure>
+
+Reference: {{ref>test}}.
+DW;
+    $xml6 = renderPageToOdtXml('test:disabled_links', $wikitext6, 'odt_page', true);
+    assertContains($xml6, 'Reference: 1.', 'Reference number remains visible with links disabled');
+    if (strpos($xml6, 'xlink:href="#' . bookmarkId('test') . '"') !== false) {
+        throw new RuntimeException('Reference link must respect the ODT disable-links setting');
+    }
+    echo "CASE 6 PASSED\n";
 } else {
     fwrite(STDERR, "Unknown test case: $case\n");
     exit(1);
