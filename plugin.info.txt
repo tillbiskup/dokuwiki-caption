@@ -1,7 +1,7 @@
 base   caption
 author Till Biskup
 email  code@till-biskup.de
-date   2024-11-22
+date   2026-11-30
 name   caption plugin
-desc   adding figure and table captions
+desc   adding figure/table/code/file captions
 url    https://www.dokuwiki.org/plugin:caption
